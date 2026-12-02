@@ -1,22 +1,24 @@
 
-const $=id=>document.getElementById(id),g=9.8,XM=[.2,.4,.6,.8,1],DEFAULT_DESCENT_TIME=1.2;
+const $=id=>document.getElementById(id),g=9.8,XM=[.2,.4,.6,.8,1];
 const f=(n,d)=>isFinite(n)?n.toFixed(d).replace(".",",").replace("-","−"):"—";
-let m,L,h,td,vi,k,sn,th,a1,ve,a2,v0h,rms,E,Tend,tau=0,run=false,last=0,sp=.5,autoMarkTimes=XM.map(()=>null);
+let m,L,h,td,vi,mu,muH,sn,th,a1,ve,a2,E,Tend,tau=0,run=false,last=0,sp=.5,autoMarkTimes=XM.map(()=>null);
 const host=$("scene");
 
-function parseEx(){const e=$("ex").value.trim().split(/[\s;]+/).map(s=>parseFloat(s.replace(",",".")));return e.length===5&&e.every(x=>!isNaN(x))?e:null;}
+function parseEx(){const e=$("ex").value.trim().split(/[\s;]+/).map(s=>Number(s.replace(",",".")));return e.length===5&&e.every(x=>Number.isFinite(x)&&x>0)?e:null;}
 function tMark(x){if(Math.abs(a2)<1e-9)return ve>0?x/ve:null;const d=ve*ve+2*a2*x;if(d<0)return null;const q=(-ve+Math.sqrt(d))/a2;return q>0?q:null;}
 function calc(){
-  m=$("m").value/1000;L=$("L").value/100;h=$("h").value/100;td=DEFAULT_DESCENT_TIME;vi=$("vi").value/100;
-  if(!(m>0&&L>0&&h>0&&h<L)){$("msg").textContent="Revisen los datos: masa, longitud y altura (menor que la longitud) deben ser positivos.";return false;}
-  sn=h/L;th=Math.asin(sn);a1=2*(L-vi*td)/(td*td);ve=vi+a1*td;
-  E=parseEx();a2=0;v0h=NaN;rms=NaN;
-  if(E){let n=0,d=0,S2=0,S3=0,S4=0,A=0,B=0;
-    E.forEach((t,i)=>{const X=XM[i];n+=(X-ve*t)*.5*t*t;d+=.25*t**4;S2+=t*t;S3+=t**3;S4+=t**4;A+=X*t;B+=X*t*t;});
-    a2=n/d;v0h=(A*S4-S3*B)/(S2*S4-S3*S3);
-    rms=Math.sqrt(E.reduce((s,t,i)=>s+(XM[i]-ve*t-.5*a2*t*t)**2,0)/5);}
-  const ts=a2<0?ve/-a2:5,t1=tMark(1);Tend=td+(t1!==null?t1:Math.min(ts,6))+.4;
-  $("msg").textContent=E?"":"Escriban exactamente 5 tiempos válidos para el tramo horizontal.";
+  m=Number($("m").value)/1000;L=Number($("L").value)/100;h=Number($("h").value)/100;vi=Number($("vi").value)/100;mu=Number($("mu").value);muH=Number($("mu_h").value);
+  if(!(Number.isFinite(m)&&m>0&&Number.isFinite(L)&&L>0&&Number.isFinite(h)&&h>0&&h<L&&Number.isFinite(vi)&&vi>=0&&Number.isFinite(mu)&&mu>=0&&Number.isFinite(muH)&&muH>=0)){
+    $("msg").textContent="Revisen los datos: masa, longitud y altura deben ser positivos (altura menor que la longitud); la velocidad inicial y los coeficientes de fricción no pueden ser negativos.";
+    return false;
+  }
+  sn=h/L;th=Math.asin(sn);a1=g*sn-mu*g*Math.cos(th);
+  if(a1<=0){$("msg").textContent="La aceleración en la rampa debe ser positiva. Revisen la altura y el coeficiente de fricción μ.";return false;}
+  td=(-vi+Math.sqrt(vi*vi+2*a1*L))/a1;ve=vi+a1*td;
+  E=parseEx();a2=-muH*g;
+  const stopTime=a2<0&&ve>0?ve/-a2:Infinity,t1=tMark(1),modelSpan=t1!==null?t1:Math.min(stopTime,6),dataSpan=E?Math.max(...E):0;
+  Tend=td+Math.max(modelSpan,dataSpan)+.4;
+  $("msg").textContent=E?"":"Escriban exactamente 5 tiempos experimentales positivos para mostrarlos en la gráfica; el modelo continuará sin esos puntos.";
   return true;
 }
 function state(t){
@@ -29,26 +31,26 @@ function res(){
   const c=(t,v)=>"<tr><td>"+t+"</td><td>"+v+"</td></tr>";
   $("trm").innerHTML="<tr><th>Cálculo</th><th>Valor</th></tr>"+
     c("sen θ = h/L",f(sn,4)+" (θ = "+f(th*180/Math.PI,1)+"°)")+
-    c("Aceleración medida en rampa",f(a1,3)+" m/s²")+
+    c("Aceleración del modelo en rampa",f(a1,3)+" m/s²")+
     c("Aceleración esperada sin resistencia (g·senθ)",f(ae,3)+" m/s²")+
-    c("Diferencia medida − esperada",f(dif,1)+" %")+
-    c("Tiempo de descenso esperado sin resistencia",f(tesp,2)+" s (usado en el modelo: "+f(td,2)+" s)")+
+    c("Diferencia con el modelo sin resistencia",f(dif,1)+" %")+
+    c("Tiempo de descenso sin resistencia",f(tesp,2)+" s")+
+    c("Tiempo de descenso del modelo",f(td,2)+" s")+
     c("Velocidad al pie de la rampa",f(ve,3)+" m/s")+
+    c("Coeficiente de fricción en la rampa μ",f(mu,3))+
     c("Fuerza a lo largo de la rampa m·g·senθ",f(m*g*sn,4)+" N")+
-    c("Fuerza resistiva equivalente en rampa m·(g·senθ − a)",f(Feq,4)+" N");
+    c("Fuerza de fricción en rampa m·μ·g·cosθ",f(Feq,4)+" N");
   $("thz").innerHTML="<tr><th>Cálculo</th><th>Valor</th></tr>"+
-    c("Aceleración horizontal (ajuste)",f(a2,3)+" m/s²")+
-    c("Fuerza resistiva horizontal m·|a|",f(m*Math.abs(a2),4)+" N")+
-    c("Coef. de resistencia equivalente |a|/g",f(Math.abs(a2)/g,4))+
-    c("v inicial horizontal: ajuste libre vs rampa",f(v0h,3)+" vs "+f(ve,3)+" m/s")+
-    c("Error típico del ajuste",f(rms*100,2)+" cm")+
+    c("Aceleración horizontal del modelo (−μ_h·g)",f(a2,3)+" m/s²")+
+    c("Fuerza de fricción horizontal m·μ_h·g",f(m*Math.abs(a2),4)+" N")+
+    c("Coeficiente de fricción horizontal μ_h",f(muH,3))+
+    c("Velocidad inicial horizontal del modelo",f(ve,3)+" m/s")+
     c("Tiempo hasta detenerse",a2<0&&ve>0?f(ve/-a2,1)+" s":"—")+
     c("Distancia hasta detenerse",a2<0&&ve>0?f(ve*ve/(2*-a2),2)+" m":"—");
   const fila=(n,arr)=>"<tr><td>"+n+"</td>"+arr.map(v=>"<td>"+(v===null?"—":f(v,2))+"</td>").join("")+"</tr>";
-  const mod=XM.map(tMark),ex=E||[null,null,null,null,null];
-  $("tb").innerHTML="<tr><th>Marca (s desde el pie)</th>"+XM.map(x=>"<th>"+x*100+" cm</th>").join("")+"</tr>"+fila("Modelo",mod)+fila("Experimento",ex)+
-    fila("Diferencia",mod.map((v,i)=>v===null||ex[i]===null?null:v-ex[i]));
-  $("nota").textContent="La aceleración esperada g·senθ supone un objeto sin resistencia. La fuerza resistiva equivalente agrupa fricción, rodadura y otros efectos, pero no separa sus causas. La trayectoria va centrada y no añade rozamiento con los rieles; si la pelota los toca en el experimento, ese efecto debe reflejarse en los datos usados para estimar la resistencia equivalente. No se suma aparte para evitar duplicarlo.";
+  const mod=XM.map(tMark);
+  $("tb").innerHTML="<tr><th>Marca (s desde el pie)</th>"+XM.map(x=>"<th>"+x*100+" cm</th>").join("")+"</tr>"+fila("Modelo",mod);
+  $("nota").textContent="El modelo usa fricción constante: μ en la rampa y μ_h en la superficie horizontal. Los tiempos experimentales solo se muestran como puntos de comparación en la gráfica y no intervienen en el cálculo de las aceleraciones. La masa cambia las fuerzas, pero se cancela al calcular la aceleración con estos coeficientes.";
 }
 function live(){
   const S=state(tau),r=S.ph===0,N=m*g*(r?Math.cos(th):1);
@@ -246,13 +248,17 @@ function loop(ts){
   updateScene();controls.update();renderer.render(scene,camera);rafId=requestAnimationFrame(loop);
 }
 function reset(){tau=0;run=false;autoMarkTimes=XM.map(()=>null);$("go").textContent="Iniciar";all();renderAutoTimes();}
-function actualizar(){if(calc()){res();buildScene();resizeScene();reset();}}
+function actualizar(){
+  if(!calc()){run=false;$("go").textContent="Iniciar";return;}
+  res();buildScene();resizeScene();reset();
+}
 $("go").onclick=()=>{
   if(run){run=false;$("go").textContent="Continuar";return;}
   if(tau>=visualEndTime){tau=0;autoMarkTimes=XM.map(()=>null);all();renderAutoTimes();}
   run=true;$("go").textContent="Pausar";last=performance.now();
 };
 $("rs").onclick=reset;$("up").onclick=actualizar;
+["m","L","h","vi","mu","mu_h"].forEach(id=>$(id).addEventListener("change",actualizar));
 $("sp").oninput=()=>{sp=+$("sp").value;$("os").textContent=f(sp,1);};
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $("componentsOn").onchange=$("velocityOn").onchange=$("accelerationOn").onchange=()=>{buildScene();resizeScene();};
