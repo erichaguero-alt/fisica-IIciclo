@@ -28,11 +28,12 @@
     <label>Longitud de la rampa (cm)<input id="L" type="number" step="any" value="30"></label>
     <label>Altura de la rampa (cm)<input id="h" type="number" step="any" value="8"></label>
     <label>Velocidad inicial en la rampa (cm/s)<input id="vi" type="number" step="any" value="0"></label>
-    
+    <label>Coeficiente de fricción en la rampa (μ)<input id="mu" type="number" min="0" step="any" value="0.05"></label>
+    <label>Coeficiente de fricción horizontal (μ<sub>h</sub>)<input id="mu_h" type="number" min="0" step="any" value="0.02"></label>
   </div>
   <label style="margin-top:12px">Tiempos horizontales en las marcas 20, 40, 60, 80 y 100 cm (separados por espacios; admite coma decimal)
     <input id="ex" type="text" value="0.40 0.81 1.23 1.66 2.10"></label>
-  <small class="field-note">Ejemplo inicial: rampa de 30 cm de longitud y 8 cm de altura. Tiempo de descenso predeterminado: 1,20 s.</small>
+  <small class="field-note">Los tiempos del modelo se calculan con los coeficientes de fricción indicados. La masa modifica las fuerzas, pero no los tiempos si los coeficientes se mantienen constantes.</small>
   <div class="btns"><button class="p" id="up">Actualizar modelo</button><span id="msg"></span></div>
 </section>
 
@@ -91,7 +92,7 @@
  <section class="card">
   <div class="section-head"><div><div class="section-kicker">05 · Resultados</div><h2>Tramo 2 · Superficie</h2></div></div>
   <div class="tw"><table id="thz"></table></div>
-  <h3 style="margin:22px 0 10px;color:var(--ink);font-size:1rem">Tiempos: modelo y experimento</h3>
+  <h3 style="margin:22px 0 10px;color:var(--ink);font-size:1rem">Tiempos del modelo</h3>
   <div class="tw"><table id="tb"></table></div>
   <small id="nota" class="field-note"></small>
  </section>
